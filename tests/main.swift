@@ -10,14 +10,23 @@ let onBatt = "Now drawing from 'Battery Power'\n -InternalBattery-0\t80%; discha
 check(onAC, " Wattage = 94W\n Current = 4700mA\n Adapter Name = 140W USB-C Power Adapter\n", "94w")
 check(onAC, " Wattage = 140W\n", "140w")
 check(onBatt, "No adapter attached.\n", "Batt")
-check(onBatt, " Wattage = 94W\n", "Batt")
 check(onAC, "No adapter attached.\n", "AC")
 check("", "", "--")
-for (title, want) in [("140w", "cyan"), ("139w", "green"), ("94w", "green"), ("93w", "yellow"),
-                      ("51w", "yellow"), ("50w", "red"), ("16w", "red"), ("15w", "black"), ("5w", "black")] {
+let draining = "Now drawing from 'AC Power'\n -InternalBattery-0\t80%; discharging; (no estimate) present: true\n"
+let thirty = " Wattage = 30W\n"
+check(draining, thirty, "30w")
+check(onBatt, thirty, "30w")
+for (batt, ac, want) in [(draining, thirty, true), (onBatt, thirty, true), (onAC, thirty, false),
+                         (onBatt, "No adapter attached.\n", false)] {
+    if Power.overdrawn(batt: batt, ac: ac) != want { failures += 1; print("FAIL: overdrawn should be \(want)") }
+}
+for (title, want) in [("93w", "yellow"), ("51w", "yellow"), ("50w", "red"), ("16w", "red"),
+                      ("15w", "black"), ("5w", "black")] {
     let got = Power.color(title)
     if got != want { failures += 1; print("FAIL: \(title) wanted \(want), got \(got ?? "plain")") }
 }
-for title in ["Batt", "AC", "--"] where Power.color(title) != nil { failures += 1; print("FAIL: \(title) has a pill") }
+for title in ["140w", "94w", "Batt", "AC", "--"] where Power.color(title) != nil {
+    failures += 1; print("FAIL: \(title) has a pill")
+}
 if failures > 0 { exit(1) }
 print("OK: title and color tests pass")

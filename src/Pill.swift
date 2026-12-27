@@ -6,8 +6,9 @@ import AppKit
 func pillImage(_ text: String, color: String) -> NSImage {
     let (fill, ink): (NSColor, NSColor)
     switch color {
-    case "cyan": (fill, ink) = (.systemCyan, .black)
-    case "green": (fill, ink) = (.systemGreen, .black)
+    // The two frames of the overdrawn blink.
+    case "angry1": (fill, ink) = (NSColor(srgbRed: 0.62, green: 0, blue: 0, alpha: 1), .systemYellow)
+    case "angry2": (fill, ink) = (NSColor(srgbRed: 1, green: 0.1, blue: 0.05, alpha: 1), .black)
     case "yellow": (fill, ink) = (.systemYellow, .black)
     case "red": (fill, ink) = (.systemRed, .white)
     default: (fill, ink) = (.black, .systemRed)
@@ -29,8 +30,8 @@ func pillImage(_ text: String, color: String) -> NSImage {
 }
 
 /// Every pill side by side on a dark strip, written as a PNG at 4x.
-func writeSheet(_ titles: [String], to path: String) {
-    let pills = titles.map { pillImage($0, color: Power.color($0) ?? "black") }
+func writeSheet(_ samples: [(String, String)], to path: String) {
+    let pills = samples.map { pillImage($0.0, color: $0.1) }
     let gap: CGFloat = 12
     let width = pills.reduce(gap) { $0 + $1.size.width + gap }
     let size = NSSize(width: width, height: 24 + 2 * gap)

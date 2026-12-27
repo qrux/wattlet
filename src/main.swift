@@ -6,10 +6,12 @@ import IOKit.ps
 // also writes every pill to a PNG at that path, for looking at the colors.
 let environment = ProcessInfo.processInfo.environment
 if environment["WATTLET_TEST"] == "1" {
-    let title = Power.currentTitle()
-    print("title: \(title)")
-    print("pill: \(Power.color(title) ?? "none")")
-    if let path = environment["WATTLET_SHEET"] { writeSheet(["140w", "94w", "65w", "30w", "15w"], to: path) }
+    let now = Power.current()
+    print("title: \(now.title)")
+    print("pill: \(now.overdrawn ? "angry" : Power.color(now.title) ?? "none")")
+    if let path = environment["WATTLET_SHEET"] {
+        writeSheet([("65w", "yellow"), ("30w", "red"), ("15w", "black"), ("30w", "angry1"), ("30w", "angry2")], to: path)
+    }
     exit(0)
 }
 
@@ -36,16 +38,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RunLoop.main.add(timer, forMode: .common)
     }
 
+    private var blink: Timer?
+    private var frame = 0
+
     func refresh() {
-        let title = Power.currentTitle()
-        if let color = Power.color(title) {
+        let now = Power.current()
+        item.button?.setAccessibilityLabel(now.overdrawn ? "\(now.title), battery draining" : now.title)
+        if now.overdrawn {
+            show(now.title, color: frame == 0 ? "angry1" : "angry2")
+            if blink == nil {
+                let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+                    guard let self else { return }
+                    self.frame = 1 - self.frame
+                    self.show(now.title, color: self.frame == 0 ? "angry1" : "angry2")
+                }
+                RunLoop.main.add(timer, forMode: .common)
+                blink = timer
+            }
+        } else {
+            blink?.invalidate()
+            blink = nil
+            show(now.title, color: Power.color(now.title))
+        }
+    }
+
+    private func show(_ title: String, color: String?) {
+        if let color {
             item.button?.title = ""
             item.button?.image = pillImage(title, color: color)
         } else {
             item.button?.image = nil
             item.button?.title = title
         }
-        item.button?.setAccessibilityLabel(title)
     }
 }
 
