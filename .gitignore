@@ -1,0 +1,8 @@
+/docs/
+/logs/
+/bench/
+/chat/
+/pushed/
+/jorp-extra/
+/build/
+.DS_Store
