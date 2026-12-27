@@ -1,5 +1,5 @@
 # Written by Wattlet's `make release` from release/wattlet.rb.in in the Wattlet
-# source; change that file, not this one.
+# source (github.com/qrux/wattlet); change that file, not this one.
 cask "wattlet" do
   version "@VERSION@"
   sha256 "@SHA256@"
@@ -7,7 +7,7 @@ cask "wattlet" do
   url "https://github.com/qrux/homebrew-tap/releases/download/wattlet-v#{version}/Wattlet-#{version}.zip"
   name "Wattlet"
   desc "Menu bar item showing the charger's wattage"
-  homepage "https://github.com/qrux/homebrew-tap"
+  homepage "https://github.com/qrux/wattlet"
 
   depends_on arch: :arm64
   depends_on macos: :ventura
