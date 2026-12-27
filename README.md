@@ -22,3 +22,7 @@ Apple silicon, macOS 13 or later.
 The wattage is `Wattage` from `pmset -g ac`: what the charger and the Mac have
 agreed on, which can be less than the number printed on the charger. "AC" means
 external power with no wattage reported.
+
+## License
+
+Apache-2.0. See `LICENSE`.
