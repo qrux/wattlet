@@ -24,7 +24,7 @@ die() { echo "release: STOP: $*" >&2; exit 1; }
 GH=$(command -v gh || true)
 [ -n "$GH" ] || die "the GitHub command line tool (gh) is not on the PATH"
 [ "$("$GH" api "repos/$TAP" --jq .permissions.push 2>/dev/null)" = true ] \
-  || die "gh's active account can't push to $TAP. Run: gh auth switch --user qrux"
+  || die "gh's active account can't push to $TAP"
 ! "$GH" release view "$TAG" --repo "$TAP" >/dev/null 2>&1 \
   || die "release $TAG already exists. Raise the version in Info.plist for a new one."
 ids=$(/usr/bin/security find-identity -v -p codesigning | /usr/bin/grep '"Developer ID Application: ' || true)
