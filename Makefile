@@ -32,3 +32,12 @@ LOGTOOL := $(shell sed -n 's/^log=//p' $(HERE)/.treeflow/project-type 2>/dev/nul
 release:
 	@[ -n "$(LOGTOOL)" ] || { echo "No log= line in .treeflow/project-type yet." >&2; exit 2; }
 	cd $(HERE) && $(LOGTOOL) -n $@ -- /bin/sh -c '$(MAKE) app && scripts/release.sh'
+
+# Load the CPU and GPU to provoke the overdrawn blink. SECONDS_TO_BURN=60.
+SECONDS_TO_BURN ?= 60
+
+.PHONY: burn
+burn:
+	@mkdir -p $(HERE)/build
+	@cd $(HERE) && /usr/bin/swiftc -O -parse-as-library -o build/burn src/Power.swift tools/burn.swift
+	@$(HERE)/build/burn $(SECONDS_TO_BURN)
