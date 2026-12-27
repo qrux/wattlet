@@ -41,3 +41,10 @@ burn:
 	@mkdir -p $(HERE)/build
 	@cd $(HERE) && /usr/bin/swiftc -O -parse-as-library -o build/burn src/Power.swift tools/burn.swift
 	@$(HERE)/build/burn $(SECONDS_TO_BURN)
+
+# Redraw the README's pictures (commit the result).
+.PHONY: images
+images:
+	mkdir -p $(HERE)/build $(HERE)/images
+	cd $(HERE) && /usr/bin/swiftc -O -parse-as-library -o build/images src/Power.swift src/Pill.swift tools/images.swift
+	$(HERE)/build/images $(HERE)/images
