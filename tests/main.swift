@@ -18,8 +18,15 @@ check(draining, thirty, "30w")
 check(onBatt, thirty, "30w")
 for (batt, ac, want) in [(draining, thirty, true), (onBatt, thirty, true), (onAC, thirty, false),
                          (onBatt, "No adapter attached.\n", false)] {
-    if Power.overdrawn(batt: batt, ac: ac) != want { failures += 1; print("FAIL: overdrawn should be \(want)") }
+    if Power.overdrawn(batt: batt, ac: ac, ioreg: "") != want { failures += 1; print("FAIL: overdrawn should be \(want)") }
 }
+// The case pmset misses: "not charging" while the battery gives 1.3 A.
+let helping = "      \"Amperage\" = 18446744073709550306\n"
+let resting = "      \"Amperage\" = 0\n"
+if Power.milliamps(helping) != -1310 { failures += 1; print("FAIL: milliamps") }
+if !Power.overdrawn(batt: onAC, ac: thirty, ioreg: helping) { failures += 1; print("FAIL: helping battery not seen") }
+if Power.overdrawn(batt: onAC, ac: thirty, ioreg: resting) { failures += 1; print("FAIL: resting battery seen as draining") }
+if Power.overdrawn(batt: onBatt, ac: "No adapter attached.\n", ioreg: helping) { failures += 1; print("FAIL: plain battery is not overdrawn") }
 for (title, want) in [("93w", "yellow"), ("51w", "yellow"), ("50w", "red"), ("16w", "red"),
                       ("15w", "black"), ("5w", "black")] {
     let got = Power.color(title)

@@ -1,4 +1,5 @@
-// The whole engine: run pmset twice and turn its text into the menu bar title.
+// The whole engine: run pmset (and ioreg, for the battery's current) and turn
+// their text into the menu bar title.
 import Foundation
 
 enum Power {
@@ -21,29 +22,48 @@ enum Power {
         return nil
     }
 
+    /// The battery's current in mA from ioreg, negative while it drains, or nil.
+    /// ioreg prints a negative number as its unsigned 64-bit twin.
+    static func milliamps(_ ioreg: String) -> Int? {
+        for line in ioreg.split(separator: "\n") {
+            let parts = line.split(separator: "=").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " |\t")) }
+            if parts.count == 2, parts[0] == "\"Amperage\"", let raw = UInt64(parts[1]) {
+                return Int(Int64(bitPattern: raw))
+            }
+        }
+        return nil
+    }
+
     /// The Mac is drawing more than the charger gives: there is a charger, and
-    /// the battery is draining anyway.
-    static func overdrawn(batt: String, ac: String) -> Bool {
-        watts(ac) != nil && batt.contains("; discharging;")
+    /// the battery is draining anyway. pmset can go on saying "not charging"
+    /// while it helps out, so the battery's own current counts too. Under
+    /// 100 mA is taken for noise.
+    static func overdrawn(batt: String, ac: String, ioreg: String) -> Bool {
+        watts(ac) != nil && (batt.contains("; discharging;") || (milliamps(ioreg) ?? 0) < -100)
     }
 
     /// "Batt" on battery, "94w" on a charger, "AC" if pmset names no wattage.
-    static func title(batt: String, ac: String) -> String {
-        if batt.contains("'Battery Power'") && !overdrawn(batt: batt, ac: ac) { return "Batt" }
+    static func title(batt: String, ac: String, ioreg: String = "") -> String {
+        if batt.contains("'Battery Power'") && !overdrawn(batt: batt, ac: ac, ioreg: ioreg) { return "Batt" }
         if let watts = watts(ac) { return "\(watts)w" }
         return batt.contains("'AC Power'") ? "AC" : "--"
     }
 
     static func current() -> (title: String, overdrawn: Bool) {
         let batt = pmset("batt"), ac = pmset("ac")
-        return (title(batt: batt, ac: ac), overdrawn(batt: batt, ac: ac))
+        let ioreg = run("/usr/sbin/ioreg", ["-rn", "AppleSmartBattery", "-w0"])
+        return (title(batt: batt, ac: ac, ioreg: ioreg), overdrawn(batt: batt, ac: ac, ioreg: ioreg))
     }
 
     static func pmset(_ what: String) -> String {
+        run("/usr/bin/pmset", ["-g", what])
+    }
+
+    static func run(_ path: String, _ arguments: [String]) -> String {
         let task = Process()
         let pipe = Pipe()
-        task.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
-        task.arguments = ["-g", what]
+        task.executableURL = URL(fileURLWithPath: path)
+        task.arguments = arguments
         task.standardOutput = pipe
         task.standardError = FileHandle.nullDevice
         do { try task.run() } catch { return "" }
