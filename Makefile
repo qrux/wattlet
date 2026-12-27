@@ -2,6 +2,7 @@
 #
 #   make app    test, then build build/Wattlet.app (ad-hoc, offline)
 #   make test   run the title tests
+#   make release   sign, notarize and publish the cask to qrux/tap (Q runs this)
 
 HERE := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 APP  := $(HERE)/build/Wattlet.app
@@ -22,3 +23,12 @@ app: test
 	cp $(HERE)/Info.plist $(APP).new/Contents/Info.plist
 	rm -rf $(APP) && mv $(APP).new $(APP)
 	cd / && env -i HOME=$$HOME PATH=/usr/bin:/bin WATTLET_TEST=1 $(APP)/Contents/MacOS/Wattlet
+
+# Release to qrux/tap. Uses Q's certificate, Apple account and GitHub sign-in,
+# so Q runs it. Logged with the tool named by log= in .treeflow/project-type.
+LOGTOOL := $(shell sed -n 's/^log=//p' $(HERE)/.treeflow/project-type 2>/dev/null)
+
+.PHONY: release
+release:
+	@[ -n "$(LOGTOOL)" ] || { echo "No log= line in .treeflow/project-type yet." >&2; exit 2; }
+	cd $(HERE) && $(LOGTOOL) -n $@ -- /bin/sh -c '$(MAKE) app && scripts/release.sh'
